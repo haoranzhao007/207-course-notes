@@ -2,6 +2,7 @@
 skinparam dpi 150
 skinparam classAttributeIconSize 0
 hide empty members
+!pragma layout smetana
 
 ' Your task (Chapter 8, Question 1): draw the UML class diagram for the library
 ' specification — items, books, DVDs, reference-only items, members, librarians,
@@ -27,19 +28,78 @@ abstract class Item {
   + getCatalogueNumber() : String
 }
 
-' TODO: add boxes for Book and DVD. What differs between them — a whole class,
-'       or just the value of a loan-period field?
+interface Borrowable {
+  + getLoanPeriodDays() : int
+}
 
-' TODO: reference-only items cannot be borrowed at all. Decide how to say that
-'       in the diagram: a subclass, or an interface (e.g. "Borrowable") that
-'       only some items realize?
+class Book {
+  + getLoanPeriodDays() : int
+}
 
-' TODO: add Member and Librarian. What do they have in common? Add the common
-'       supertype if you think one is warranted.
+class DVD {
+  + getLoanPeriodDays() : int
+}
 
-' TODO: add whatever represents a hold, and connect it to the classes that need
-'       to know about it.
+class ReferenceOnlyItem
 
-' TODO: add the arrows between all of your types.
+class Member {
+  - memberNumber : String
+  - lateFeeBalance : BigDecimal
+  + waiveLateFee() : void
+}
+
+class Librarian {
+  + addItem(catalogue : Catalogue, item : Item) : void
+  + waiveLateFee(member : Member) : void
+}
+
+class Catalogue {
+  + addItem(item : Item) : void
+  + findItem(catalogueNumber : String) : Item
+}
+
+class Library {
+  + logIn(memberNumber : String) : Member
+  + borrow(member : Member, item : Borrowable) : Loan
+  + isOnLoan(item : Borrowable) : boolean
+  + placeHold(member : Member, item : Borrowable) : Hold
+}
+
+class Loan {
+  - borrowedOn : LocalDate
+  - dueOn : LocalDate
+  - returnedOn : LocalDate [0..1]
+  + isActive() : boolean
+}
+
+class Hold {
+  - placedOn : LocalDate
+}
+
+Item <|-- Book
+Item <|-- DVD
+Item <|-- ReferenceOnlyItem
+Borrowable <|.. Book
+Borrowable <|.. DVD
+
+Library "1" -- "1" Catalogue : uses
+Library "1" -- "0..*" Member : registers
+Library "1" -- "0..*" Loan : records
+Library "1" -- "0..*" Hold : records
+Catalogue "1" -- "0..*" Item : lists
+Librarian ..> Catalogue : adds items
+Librarian ..> Member : waives fees
+Loan "0..*" --> "1" Member : borrower
+Loan "0..*" --> "1" Borrowable : item
+Hold "0..*" --> "1" Member : requester
+Hold "0..*" --> "1" Borrowable : item
+
+note bottom of Book : Loan period is 21 days.
+note bottom of DVD : Loan period is 7 days.
+note right of Catalogue : Catalogue numbers are unique.
+note right of Library
+  At most one active loan per item.
+  A hold requires an active loan.
+end note
 
 @enduml
